@@ -37,9 +37,10 @@ h1 span{display:inline-block}
 .niv button.act .e{color:var(--c2);opacity:1}
 .marco{padding:6px;--f:#1d1147}
 .esc{position:relative}
-#cruces{position:absolute;inset:0;pointer-events:none}
-#cruces button{position:absolute;pointer-events:auto;font-family:'Pixelify Sans',monospace;font-weight:700;font-size:clamp(10px,2.1vw,17px);line-height:1.1;color:#1d1147;border:0;cursor:pointer;white-space:nowrap;
- padding:clamp(3px,.8vw,8px) clamp(6px,1.4vw,13px);background:#ffd400;box-shadow:0 -3px 0 0 #1d1147,0 3px 0 0 #1d1147,-3px 0 0 0 #1d1147,3px 0 0 0 #1d1147;margin:3px}
+#cruces{position:relative;height:62px;margin-top:6px;background:repeating-linear-gradient(90deg,#b77434 0 30px,#8f5524 30px 32px);box-shadow:inset 0 3px 0 #e0a45a,inset 0 -3px 0 #6b3a16}
+#cruces .gr{position:absolute;top:50%;transform:translateY(-50%);display:flex;gap:10px;align-items:center}
+#cruces button{font-family:'Pixelify Sans',monospace;font-weight:700;font-size:clamp(11px,2.2vw,18px);line-height:1.1;color:#1d1147;border:0;cursor:pointer;white-space:nowrap;
+ padding:clamp(5px,1vw,9px) clamp(7px,1.5vw,14px);background:#ffd400;box-shadow:0 -3px 0 0 #1d1147,0 3px 0 0 #1d1147,-3px 0 0 0 #1d1147,3px 0 0 0 #1d1147;margin:3px}
 #cruces button.b2{background:#ff3d81;color:#fff}
 #cruces button:disabled{opacity:.5;cursor:not-allowed}
 #cruces button.pulso{animation:pulso .7s steps(2) infinite}
@@ -77,7 +78,7 @@ details p{margin:8px 0}
 <h1 id="titulo" aria-label="El islote de Gardner"></h1>
 <p class="lema">Misioneros, caníbales y maridos celosos cruzan el río. Esta vez hay un islote en medio. Los problemas más duros de Gardner.</p>
 <div class="niv" id="niv" role="tablist" aria-label="Niveles"></div>
-<div class="marco px"><div class="esc"><canvas id="cv" width="480" height="270" aria-label="Escena del río"></canvas><div id="cruces" aria-label="Cruzar el río"></div></div></div>
+<div class="marco px"><div class="esc"><canvas id="cv" width="480" height="270" aria-label="Escena del río"></canvas></div><div id="cruces" aria-label="Cruzar el río"></div></div>
 <div class="solo-lectores" id="vivo" role="status" aria-live="polite"></div>
 <div class="hud" id="hud"></div>
 <div class="nombre" id="nombre"></div>
@@ -657,16 +658,17 @@ function botones(){
  const bt=$("bt");bt.textContent="";
  const cr=$("cruces");cr.textContent="";
  {
-  const Bw=ESC.barca[N.cap>=3?3:2].w,bx=dockX(bsit),cont={1:0,"-1":0};
+  const Bw=ESC.barca[N.cap>=3?3:2].w,bx=dockX(bsit),grupos={};
   destinos(N,bsit).forEach((t,k)=>{
-   const dir=t>bsit?1:-1,fila=cont[dir]++;
+   const dir=t>bsit?1:-1;
+   if(!grupos[dir]){const g2=document.createElement("div");g2.className="gr";
+    if(dir>0)g2.style.left=((bx+8)/W*100)+"%";else g2.style.right=((W-(bx-8))/W*100)+"%";
+    cr.append(g2);grupos[dir]=g2;}
    const x=document.createElement("button");x.type="button";if(k)x.className="b2";
    x.setAttribute("aria-label","Cruzar a "+nombreSitio(t).toLowerCase());
    x.textContent=dir>0?nombreSitio(t)+" →":"← "+nombreSitio(t);
    x.disabled=bloqueado||anim||barca.length===0;if(pistaMov&&pistaMov.dest===t)x.classList.add("pulso");
-   x.style.top=(76+fila*11)+"%";
-   if(dir>0)x.style.left=((bx+Bw/2+8)/W*100)+"%";else x.style.right=((W-(bx-Bw/2-8))/W*100)+"%";
-   x.addEventListener("click",()=>cruzar(t));cr.append(x);
+   x.addEventListener("click",()=>cruzar(t));grupos[dir].append(x);
   });
  }
  const mk2=(t,f)=>{const x=document.createElement("button");x.type="button";x.className="sec";x.textContent=t;x.addEventListener("click",f);x.disabled=bloqueado&&t!=="Reiniciar";bt.append(x);return x;};
