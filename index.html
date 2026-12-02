@@ -592,7 +592,7 @@ function slotsDe(s){
 }
 function asientoPos(k){
  const cap=N.cap,bx=boatX();
- return {x:bx+(k-(cap-1)/2)*24,y:BARCA_Y-6};
+ return {x:bx+(k-(cap-1)/2)*24,y:BARCA_Y-22};
 }
 function boatX(){
  if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.dur);const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;return anim.x0+(anim.x1-anim.x0)*e;}
@@ -699,7 +699,7 @@ function terminarCruce(){
  vivo("La barca llega a "+nombreSitio(t).toLowerCase()+". Viajes: "+viajes+".");
  const S=sitiosN(N);
  if(pos.every(x=>x===S-1)){
-  bloqueado=true;botones();guardarMejor(nivelIdx,viajes);fanfarria();confeti();
+  bloqueado=true;botones();guardarMejor(nivelIdx,viajes);const dfan=fanfarria();papelillos(dfan>0?dfan:30);
   const est=viajes<=minimo?"⭐⭐⭐":viajes<=minimo+2?"⭐⭐":"⭐";
   aviso("¡Todos han cruzado! "+est,`Lo has hecho en ${viajes} viajes (mínimo ${minimo}).`,true,()=>{detenerFanfarria(.7);if(nivelIdx<NIV.length-1)empezar(nivelIdx+1);else{bloqueado=false;botones();}},nivelIdx<NIV.length-1?"Siguiente nivel":"Cerrar");
  }else sfx("llegada");
@@ -744,21 +744,24 @@ function trozo(x,y,vx,vy,serp){
  const c=COL_P[Math.floor(Math.random()*COL_P.length)];
  trozos.push({x,y,vx,vy,col:c,ph:Math.random()*6.28,vph:.12+Math.random()*.22,s:serp?3:5+Math.floor(Math.random()*5),l:serp?26+Math.random()*34:6+Math.floor(Math.random()*7),rot:Math.random()*6.28,vrot:(Math.random()-.5)*.25,serp,sw:Math.random()*6.28});
 }
+function salva(k){
+ const iw=window.innerWidth,ih=window.innerHeight;
+ for(let i=0;i<Math.round(130*k);i++){trozo(0,ih,3+Math.random()*10,-(10+Math.random()*13),Math.random()<.18);trozo(iw,ih,-(3+Math.random()*10),-(10+Math.random()*13),Math.random()<.18);}
+ for(let i=0;i<Math.round(60*k);i++)trozo(iw/2,ih*.9,(Math.random()-.5)*9,-(12+Math.random()*11),Math.random()<.2);
+ if(!bucle){bucle=true;requestAnimationFrame(cuadroPapel);}
+}
 function papelillos(seg){
  if(RAP){seg=0.2;}
  lluviaHasta=performance.now()+seg*1000;
  const iw=window.innerWidth,ih=window.innerHeight;
- // cañones laterales
- for(let i=0;i<130;i++){trozo(0,ih,3+Math.random()*10,-(10+Math.random()*13),Math.random()<.18);trozo(iw,ih,-(3+Math.random()*10),-(10+Math.random()*13),Math.random()<.18);}
- // cañones del centro
- for(let i=0;i<60;i++)trozo(iw/2,ih*.9,(Math.random()-.5)*9,-(12+Math.random()*11),Math.random()<.2);
+ salva(1);
  if(!bucle){bucle=true;requestAnimationFrame(cuadroPapel);}
 }
 function cuadroPapel(){
  const iw=papel.width,ih=papel.height,ahora=performance.now();
  pg2.clearRect(0,0,iw,ih);
  // lluvia continua mientras dure la fanfarria
- if(ahora<lluviaHasta){const resto=(lluviaHasta-ahora)/1000,n=resto>3?5:2;for(let i=0;i<n;i++)trozo(Math.random()*iw,-12,(Math.random()-.5)*1.4,1+Math.random()*1.6,Math.random()<.16);}
+ if(ahora<lluviaHasta){const resto=(lluviaHasta-ahora)/1000,n=trozos.length>1400?0:(resto>3?3:1);for(let i=0;i<n;i++)trozo(Math.random()*iw,-12,(Math.random()-.5)*1.4,1+Math.random()*1.6,Math.random()<.16);}
  for(let i=trozos.length-1;i>=0;i--){
   const t=trozos[i];
   t.vy+=.22;t.vx*=.985;if(t.vy>3.2+(t.serp?.4:0))t.vy*=.93;           // caída lenta, aleteo
@@ -782,7 +785,7 @@ function audio(){
  if(AUD.ctx)return AUD.ctx;
  const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
  try{
-  const ctx=new C();AUD.ctx=ctx;AUD.master=ctx.createGain();AUD.master.gain.value=.5;
+  const ctx=new C();AUD.ctx=ctx;AUD.master=ctx.createGain();AUD.master.gain.value=.42;
   const comp=ctx.createDynamicsCompressor();AUD.master.connect(comp);comp.connect(ctx.destination);AUD.salida=AUD.master;
   const len=ctx.sampleRate*2,b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AUD.ruido=b;
   return ctx;
@@ -805,6 +808,7 @@ function golpe(t0,dur,fq,vol,tipo){const ctx=AUD.ctx,s=ctx.createBufferSource();
 const caja=(t,v)=>golpe(t,.14,2200,v||.35,"bandpass");
 const platillo=(t,v)=>golpe(t,1.9,5500,v||.4,"highpass");
 function detenerFanfarria(seg){
+ if(AUD.timers){AUD.timers.forEach(clearTimeout);AUD.timers=null;}
  if(!AUD.fan||!AUD.ctx)return;const f=AUD.fan;AUD.fan=null;
  try{f.gain.cancelScheduledValues(AUD.ctx.currentTime);f.gain.setValueAtTime(f.gain.value,AUD.ctx.currentTime);f.gain.linearRampToValueAtTime(0,AUD.ctx.currentTime+(seg||.5));}catch(e){}
  lluviaHasta=0;
@@ -815,43 +819,69 @@ function fanfarria(){
  detenerFanfarria(.05);
  const fan=ctx.createGain();fan.gain.value=1;fan.connect(AUD.master);AUD.fan=fan;AUD.salida=fan;
  const B=.5,t0=ctx.currentTime+.1,T=b=>t0+b*B;
- const trom=(b,m,d,v,sub)=>{voz(T(b),m,d*B,{vol:v||.15,brillo:3800});voz(T(b),m-(sub||4),d*B,{vol:(v||.15)*.65,brillo:3000});};
+ const trom=(b,m,d,v,sub)=>{voz(T(b),m,d*B,{vol:v||.15,brillo:3800});voz(T(b),m-(sub===undefined?4:sub),d*B,{vol:(v||.15)*.65,brillo:3000});};
  const corno=(b,m,d,v)=>voz(T(b),m-12,d*B,{vol:v||.14,brillo:1800,tipos:["sawtooth","square"],dets:[0,5]});
  const bajo=(b,m,d)=>voz(T(b),m,d*B,{tipos:["square","triangle"],dets:[0,0],vol:.17,brillo:700,ataque:.015,sost:.7});
- const arpa=(b,r)=>{[12,16,19,24].forEach((iv,i)=>voz(T(b+i*.25),r+iv,.35*B,{tipos:["triangle"],dets:[0],vol:.11,brillo:5200,ataque:.008,rel:.25}));};
+ const arpa=(b,r,menor)=>{[12,menor?15:16,19,24].forEach((iv,i)=>voz(T(b+i*.25),r+iv,.35*B,{tipos:["triangle"],dets:[0],vol:.11,brillo:5200,ataque:.008,rel:.25}));};
+ const pad=(b,notas,d,v)=>notas.forEach(m=>voz(T(b),m,d*B,{tipos:["sawtooth","triangle"],dets:[-5,5],vol:v||.07,brillo:1700,ataque:.35,rel:.5,sost:1}));
+ const bateria=(b0,n)=>{for(let k=0;k<n;k++){bombo(T(b0+k),.8);if(k%2)caja(T(b0+k),.32);}};
+ const marcha=(b0,n)=>{for(let k=0;k<n;k++){bombo(T(b0+k),k%2?.55:.85);if(k%2)caja(T(b0+k),.3);caja(T(b0+k+.5),.2);caja(T(b0+k+.75),.16);}};
+ const tema=[[0,72,1],[1,76,.5],[1.5,79,.5],[2,84,1.5],[3.5,83,.5],[4,81,1],[5,79,1],[6,77,1],[7,81,.5],[7.5,84,.5],[8,89,1.5],[9.5,88,.5],[10,86,1],[11,84,1],[12,86,.5],[12.5,88,.5],[13,89,.5],[13.5,91,.5],[14,93,1],[15,91,.5],[15.5,88,.5]];
+ const raices=[[0,36],[2,36],[4,43],[6,41],[8,41],[10,43],[12,43],[14,36]];
+ const playTema=(b0,tr,v,oct)=>tema.forEach(n=>{trom(b0+n[0],n[1]+tr,n[2],v,5);corno(b0+n[0],n[1]+tr,n[2],v*.8);if(oct)trom(b0+n[0],n[1]+tr+12,n[2],v*.4,0);});
+ const playBajo=(b0,tr)=>raices.forEach(r=>{bajo(b0+r[0],r[1]+tr,.95);bajo(b0+1+r[0],r[1]+tr+12,.95);});
  /* 1) LLAMADA (0-10) */
- [[0,67,.3],[.33,67,.3],[.66,67,.3],[1,72,1.4],[2.5,76,.5],[3,79,2.2],[5.5,74,.3],[5.83,74,.3],[6.16,74,.3],[6.5,79,1.4],[8,83,.5],[8.5,86,2.4]]
+ [[0,67,.3],[.33,67,.3],[.66,67,.3],[1,72,1.4],[2.5,76,.5],[3,79,2.2],[5.5,74,.3],[5.83,74,.3],[6.16,74,.3],[6.5,79,1.4],[8,83,.5],[8.5,86,1.4]]
   .forEach(n=>trom(n[0],n[1],n[2],.17));
  bajo(0,36,4);bajo(4,43,4);bajo(8,43,2);
  for(let b=0;b<10;b+=2)bombo(T(b),.8);
  for(let k=0;k<8;k++)caja(T(8.5+k*.18),.2+k*.03);
  platillo(T(0),.25);
  /* 2) TEMA PRINCIPAL EN DO (10-26) */
- const tema=[[0,72,1],[1,76,.5],[1.5,79,.5],[2,84,1.5],[3.5,83,.5],[4,81,1],[5,79,1],[6,77,1],[7,81,.5],[7.5,84,.5],[8,89,1.5],[9.5,88,.5],[10,86,1],[11,84,1],[12,86,.5],[12.5,88,.5],[13,89,.5],[13.5,91,.5],[14,93,1],[15,91,.5],[15.5,88,.5]];
- const raices=[[0,36],[2,36],[4,43],[6,41],[8,41],[10,43],[12,43],[14,36]];
- const bateria=(b0,n)=>{for(let k=0;k<n;k++){bombo(T(b0+k),.8);if(k%2)caja(T(b0+k),.32);}};
- tema.forEach(n=>{trom(10+n[0],n[1],n[2],.16);corno(10+n[0],n[1],n[2],.12);});
- trom(26,84,3,.18);corno(26,84,3,.14);
- raices.forEach(r=>{bajo(10+r[0],r[1],.95);bajo(11+r[0],r[1]+12,.95);});
- bateria(10,16);platillo(T(10),.3);platillo(T(18),.25);
- /* 3) CAMBIO DE TONALIDAD (+2) CON ARPA (26-42) */
- tema.forEach(n=>{trom(26+n[0],n[1]+2,n[2],.18,5);trom(26+n[0],n[1]+14,n[2],.07,0);corno(26+n[0],n[1]+2,n[2],.14);});
- raices.forEach(r=>{bajo(26+r[0],r[1]+2,.95);bajo(27+r[0],r[1]+14,.95);arpa(26+r[0],r[1]+26);arpa(27+r[0],r[1]+26);});
+ playTema(10,0,.16,false);playBajo(10,0);bateria(10,16);platillo(T(10),.3);platillo(T(18),.25);
+ /* 3) EL TEMA SUBE UN TONO, CON ARPA (26-42) */
+ playTema(26,2,.18,true);playBajo(26,2);
+ raices.forEach(r=>{arpa(26+r[0],r[1]+26);arpa(27+r[0],r[1]+26);});
  bateria(26,16);platillo(T(26),.35);platillo(T(34),.3);
  for(let k=0;k<6;k++)timbal(T(40+k*.33),38,.5);
- /* 4) CODA (42-52) */
- for(let i=0;i<8;i++){trom(42+i*.5,86+[0,2,4,5,7,9,11,12][i],.45,.17,3);caja(T(42+i*.5),.25+i*.03);bombo(T(42+i*.5),.7);}
- for(let k=0;k<16;k++){caja(T(46+k*.125),.18+k*.012);}
- bombo(T(46),1);
- [74,78,81,86].forEach((m,i)=>{trom(46,m,6,.2-i*.02,0);});
- corno(46,86,6,.16);bajo(46,26,6);bajo(46,38,6);
- platillo(T(46),.55);platillo(T(46.02),.4);
- // lluvia de campanillas
- const pent=[86,88,90,93,95,98,100,102];
- for(let k=0;k<28;k++)voz(T(47+k*.16),pent[(k*3)%pent.length]+(k%2?12:0),.4*B,{tipos:["triangle"],dets:[0],vol:.07,brillo:6000,ataque:.005,rel:.3});
+ /* 4) PUENTE EN LA MENOR, MARCHA (42-58) */
+ const temaB=[[0,76,1],[1,74,.5],[1.5,72,.5],[2,69,1.5],[3.5,72,.5],[4,76,1],[5,81,1],[6,79,1],[7,77,.5],[7.5,76,.5],[8,74,1],[9,72,.5],[9.5,71,.5],[10,69,1.5],[11.5,71,.5],[12,72,1],[13,74,1],[14,76,1.4],[15.5,80,.5]];
+ const raicesB=[[0,33],[2,33],[4,29],[6,29],[8,31],[10,31],[12,33],[14,28]];
+ temaB.forEach(n=>{trom(42+n[0],n[1],n[2],.15,3);corno(42+n[0],n[1],n[2],.12);});
+ raicesB.forEach(r=>{bajo(42+r[0],r[1],1.9);arpa(42+r[0],r[1]+24,true);arpa(43+r[0],r[1]+24,true);});
+ pad(42,[57,60,64],8,.06);pad(50,[53,57,60],4,.06);pad(54,[55,59,62],4,.06);
+ marcha(42,16);platillo(T(42),.28);platillo(T(50),.2);
+ for(let k=0;k<8;k++)caja(T(56+k*.25),.16+k*.03);
+ /* 5) GLORIA EN MI MAYOR (58-84) */
+ playTema(58,4,.19,true);playBajo(58,4);
+ raices.forEach(r=>{arpa(58+r[0],r[1]+28);arpa(59+r[0],r[1]+28);});
+ bateria(58,16);platillo(T(58),.4);platillo(T(66),.3);platillo(T(74),.3);
+ for(let i=0;i<20;i++){const e=[0,2,4,5,7,9,11],m=76+Math.floor(i/7)*12+e[i%7];trom(74+i*.5,m,.45,.15+i*.004,3);caja(T(74+i*.5),.15+i*.012);if(i%2===0)bombo(T(74+i*.5),.7);}
+ bajo(74,40,4);bajo(78,45,4);bajo(82,47,2);
+ /* 6) HIMNO MAJESTUOSO (84-100) */
+ pad(84,[64,68,71],4,.07);pad(88,[69,73,76],4,.07);pad(92,[71,75,78],4,.08);pad(96,[64,68,71,76],4,.09);
+ [[84,80,2],[86,83,2],[88,85,3],[91,88,1],[92,87,2],[94,85,2],[96,83,2],[98,80,2]].forEach(n=>{trom(n[0],n[1],n[2],.14+(n[0]-84)*.0025,4);corno(n[0],n[1],n[2],.1);});
+ [[84,28],[88,33],[92,35],[96,28]].forEach(r=>{bajo(r[0],r[1],3.8);bajo(r[0],r[1]+12,3.8);timbal(T(r[0]),r[1]+12,.6);arpa(r[0],r[1]+36);arpa(r[0]+2,r[1]+36);});
+ platillo(T(84),.25);platillo(T(92),.22);
+ /* 7) FALSO FINAL Y CADENZA (100-112) */
+ [101,102,102.5,103,103.25,103.5,103.75].forEach((b,i)=>timbal(T(b),40,.4+i*.07));
+ for(let k=0;k<12;k++)caja(T(102+k*.16),.14+k*.02);
+ for(let i=0;i<16;i++){const e=[0,2,4,5,7,9,11],m=64+Math.floor(i/7)*12+e[i%7];trom(104+i*.25,m,.24,.17,3);caja(T(104+i*.25),.2+i*.01);}
+ for(let k=0;k<8;k++)bombo(T(104+k*.5),.85);
+ [108,109,110].forEach((b,i)=>{[76,80,83,88].forEach((m,j)=>trom(b,m+i*0,.8,.18-j*.01,0));bombo(T(b),1);platillo(T(b),.3);});
+ /* 8) CODA FINAL (112-126) */
+ [76,80,83,88,92].forEach((m,i)=>trom(112,m,12,.2-i*.015,0));
+ corno(112,88,12,.15);bajo(112,28,12);bajo(112,40,12);pad(112,[64,68,71,76],12,.09);
+ for(let k=0;k<24;k++){bombo(T(112+k*.25),.5+k*.015);caja(T(112+k*.25),.1+k*.008);}
+ for(let k=0;k<10;k++)bombo(T(118+k*1.2),.6);
+ platillo(T(112),.55);platillo(T(112.02),.4);platillo(T(116),.4);platillo(T(120),.4);platillo(T(124),.45);
+ const pent=[88,90,92,95,97,100,102,104];
+ for(let k=0;k<44;k++)voz(T(112+k*.25),pent[(k*3)%pent.length]+(k%2?12:0)-(k>30?12:0),.4*B,{tipos:["triangle"],dets:[0],vol:.07,brillo:6000,ataque:.005,rel:.3});
  AUD.salida=AUD.master;
- const dur=52*B;
- return dur+1.5;
+ // cañones de papelillos en los momentos clave
+ AUD.timers=[];
+ if(!RAP)[26,42,58,74,104,108,112,120].forEach(b=>AUD.timers.push(setTimeout(()=>salva(.7),b*B*1000)));
+ return 126*B+1.5;
 }
 function trombonTriste(t0){
  const ctx=AUD.ctx;
