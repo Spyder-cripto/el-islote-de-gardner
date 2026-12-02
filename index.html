@@ -782,7 +782,7 @@ function audio(){
  if(AUD.ctx)return AUD.ctx;
  const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
  try{
-  const ctx=new C();AUD.ctx=ctx;AUD.master=ctx.createGain();AUD.master.gain.value=.6;
+  const ctx=new C();AUD.ctx=ctx;AUD.master=ctx.createGain();AUD.master.gain.value=.5;
   const comp=ctx.createDynamicsCompressor();AUD.master.connect(comp);comp.connect(ctx.destination);AUD.salida=AUD.master;
   const len=ctx.sampleRate*2,b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;AUD.ruido=b;
   return ctx;
@@ -1027,6 +1027,11 @@ window.__islote={NIV,personas,tiposDe,resolver,estadoInicial,minimo:i=>resolver(
  centro:i=>{const r=cv.getBoundingClientRect(),q=ficharEnPantalla(i);return {x:r.left+(q.x+q.w/2)*r.width/W,y:r.top+(q.y+7)*r.height/H};},
  animando:()=>!!anim,pistaInfo:()=>pistaMov,AUD,fanfarria:()=>fanfarria(),sfx,papelillos,
  audio:()=>({activo:!!AUD.ctx,mudo:AUD.mudo,sonando:!!AUD.fan,trozos:trozos.length}),
+ sprites:lista=>{ // tira de sprites en PNG (para imágenes de estado)
+  const {c,x}=mk(20*lista.length,28);
+  lista.forEach((p,i)=>x.drawImage(sprite(p,0),i*20,0));
+  return c.toDataURL("image/png");
+ },
  hoja:()=>{ // hoja de sprites para revisar el arte
   const {c,x}=mk(260,86);fr(x,"#8cd9a0",0,0,260,86);
   const lista=[{tipo:"M",par:0},{tipo:"M",par:1},{tipo:"C",par:0},{tipo:"H",par:0},{tipo:"W",par:0},{tipo:"H",par:1},{tipo:"W",par:1},{tipo:"H",par:2},{tipo:"W",par:2},{tipo:"H",par:3},{tipo:"W",par:3},{tipo:"H",par:4},{tipo:"W",par:4}];
